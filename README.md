@@ -9,7 +9,7 @@ I fit the Z boson mass in 5064 selected dimuon events from public CMS data with 
 - Difference (fit minus reference): -0.3974 GeV, which is -9.98 statistical standard errors and -5.86 total standard errors.
 - Goodness of fit of the nominal fit: chi-square 102.05 for 72 degrees of freedom, p-value 0.0114.
 
-The fitted mass is lower than the reference value by more than my total uncertainty, so the two do not agree within my uncertainties. Likely reasons are the missing final-state radiation in the model and an uncalibrated muon momentum scale. The J/psi check below puts the scale about 0.11 percent low. If the scale were off by the same fraction at the Z, it would explain only about a quarter of the 0.44 percent gap, so final-state radiation, which pulls the measured mass down, is the more likely main cause. These are likely reasons, not proven ones.
+The fitted mass is lower than the reference value by more than my total uncertainty, so the two do not agree within my uncertainties. Likely reasons are the missing final-state radiation in the model and an uncalibrated muon momentum scale. The J/psi check below puts the scale about 0.11 percent low. If the scale were off by the same fraction at the Z, it would explain only about a quarter of the 0.44 percent gap, so final-state radiation, which pulls the measured mass down, is the more likely main cause. These are likely reasons, not proven ones. In a line-shape study added after the first version (see "Line shape with a radiative tail" below), a Breit-Wigner x Crystal Ball signal with the J/psi scale correction gives 91.0866 GeV, which is -0.1013 GeV from the PDG value.
 
 The nominal fit fixes the Z width at 2.4955 GeV, so it measures the mass and not the width. The J/psi control fit gives 3.09346 GeV against 3.09690 GeV (-0.111 percent), with a fit p-value of 0.0002, so it is a rough check.
 
@@ -66,6 +66,25 @@ The relative scale is (fitted mass minus reference) divided by reference. It is 
 
 The J/psi fits describe the data poorly (goodness-of-fit p-value 0.0002 for the Crystal Ball), so this number is rough.
 
+## Line shape with a radiative tail (added after the first version)
+
+I fitted the same 5064 events with a different signal shape, to test the two likely causes named above (plan in `UPGRADE_PLAN.md`). The shape is a Breit-Wigner of the PDG width convolved with a Crystal Ball, which has a low-mass tail like the one radiation from the muons would make. The power n of the tail is a choice, so I used 3 (the value of the J/psi fit), 1.5 and 10. For the scale, I multiplied every mass by k = 1.001112, which is the PDG J/psi mass divided by my fitted J/psi mass (Crystal Ball). The rows are in `results/lineshape_study.csv`. The difference from PDG is the fitted mass minus 91.1879 GeV.
+
+| Fit | Mass (GeV) | Statistical error (GeV) | Difference from PDG (GeV) | Chi-square / ndof | p-value |
+|---|---|---|---|---|---|
+| Voigt (nominal) | 90.7905 | 0.0398 | -0.3974 | 102.0 / 72 | 0.0114 |
+| Breit-Wigner x Crystal Ball, n = 3 | 90.9836 | 0.0637 | -0.2043 | 68.5 / 68 | 0.4604 |
+| Breit-Wigner x Crystal Ball, n = 1.5 | 90.9242 | 0.0490 | -0.2637 | 62.8 / 67 | 0.6211 |
+| Breit-Wigner x Crystal Ball, n = 10 | 91.0624 | 0.0960 | -0.1255 | 78.8 / 69 | 0.1965 |
+| Voigt, masses scaled by k | 90.8907 | 0.0398 | -0.2972 | 108.8 / 72 | 0.0034 |
+| Breit-Wigner x Crystal Ball, n = 3, masses scaled by k | 91.0866 | 0.0639 | -0.1013 | 73.7 / 68 | 0.2962 |
+
+![Z line shape with and without a tail](Images/lineshape.png)
+
+The upper panel shows the data with the nominal Voigt fit and the Breit-Wigner x Crystal Ball fit with n = 3, and the lower panel shows (data minus model) divided by the square root of the model for both.
+
+The tail with n = 3 moves the mass from 90.7905 to 90.9836 GeV, so the difference from PDG goes from -0.3974 to -0.2043 GeV, and the p-value goes from 0.0114 to 0.4604. The statistical error grows from 0.0398 to 0.0637 GeV, and the difference depends on n: it is -0.2637 GeV for n = 1.5 and -0.1255 GeV for n = 10. The scale correction alone moves the Voigt fit to a difference of -0.2972 GeV and lowers its p-value to 0.0034. With both changes the difference is -0.1013 GeV, which is 1.59 statistical errors. These fits are not the pre-registered nominal result and they are not part of the systematic uncertainty. I have not checked why the fitted mass depends on n.
+
 ## Bump scan
 
 The scan covers 15 to 60 GeV, which contains no resonance I am fitting. A Gaussian with the relative width of the Z peak is moved over 87 test masses.
@@ -93,7 +112,7 @@ The global number is the one that matters, because the scan looks at many places
 
 ## Tests
 
-The tests in `tests/test_dimuon.py` use fixed seeds and no network. They cover the invariant mass, the selections and cutflow, density normalization, the flat limit of the exponential, Voigt sampling, fit recovery, yields, binned against unbinned fits, the systematic combination, the scan on background-only and injected spectra, the global p-value arithmetic and reproducibility.
+The tests in `tests/test_dimuon.py` use fixed seeds and no network. They cover the invariant mass, the selections and cutflow, density normalization, the flat limit of the exponential, Voigt sampling, fit recovery, yields, binned against unbinned fits, the systematic combination, the scan on background-only and injected spectra, the global p-value arithmetic and reproducibility. `tests/test_lineshape.py` was added after the first version. It has 5 tests: the Breit-Wigner x Crystal Ball density integrates to 1, it equals the Voigt density for a negligible tail, its tail is on the low side, a fit recovers the mass of events drawn from it, and the model has the expected parameter names. There are 28 tests in all.
 
 ```bash
 pytest
@@ -109,6 +128,7 @@ pytest
 - The systematic estimate covers only my modelling choices.
 - The data are 100000 preselected events from one run period.
 - The scan background is an empirical smooth function.
+- The tail shape and the n values (1.5, 3 and 10) are my choices, and the line-shape fits are not part of the systematic uncertainty.
 
 ## Data and licence
 
@@ -124,10 +144,13 @@ Data: CERN Open Data record 5201, "Events with two muons from 2011 (Primary data
 - `download_data.py`: downloads the data file and writes its metadata.
 - `run_z_fit.py`: Z fit, variants, toy study and J/psi check.
 - `run_scan.py`: bump scan, toys, global p-value and `results/summary.csv`.
+- `run_lineshape.py`: the line-shape study (added after the first version).
+- `UPGRADE_PLAN.md`: the plan for the line-shape study, written before its results.
 - `check_consistency.py`: checks that the README numbers match `results/`.
 - `1_Z_Boson_Analysis.ipynb`: the executed analysis notebook.
 - `requirements.txt`: pinned package versions.
 - `tests/test_dimuon.py`: unit tests.
+- `tests/test_lineshape.py`: unit tests for the line shape.
 - `data/Dimuon_DoubleMu.csv`: the downloaded file, unchanged.
 - `data/metadata.json`: download time, URL, size, SHA-256, rows, columns.
 - `results/cutflow.csv`: events after every cut.
@@ -138,45 +161,24 @@ Data: CERN Open Data record 5201, "Events with two muons from 2011 (Primary data
 - `results/jpsi_fit.json` and `results/scale_check.csv`: J/psi fits and the two-mass scale check.
 - `results/scan_background_fit.json`, `results/scan_local.csv`, `results/scan_toys.csv`, `results/scan_summary.json`: bump scan.
 - `results/summary.csv`: headline numbers.
-- `Images/`: figures written by the notebook.
+- `results/lineshape_study.csv` and `results/lineshape_study.json`: the line-shape fits, with k and the J/psi mean used.
+- `Images/`: figures written by the notebook, and `Images/lineshape.png` written by `run_lineshape.py`.
 
 ## How to run from a fresh clone
 
-`python download_data.py` is optional, because `data/` already has the file. If the file is there, the script prints that nothing is to do and stops. `--refresh` downloads it again.
+Python 3.12.5 on macOS. Run each command from the project folder with the environment active (`source .venv/bin/activate`). The times were measured on my laptop with another job running. `python download_data.py` is optional, because `data/` already has the file. If the file is there, the script prints that nothing is to do and stops. `--refresh` downloads it again. Everything else runs offline.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-```bash
-pytest
-```
-
-```bash
-python download_data.py
-```
-
-```bash
-python run_z_fit.py
-```
-
-```bash
-python run_scan.py
-```
-
-```bash
-jupyter nbconvert --to notebook --execute --inplace 1_Z_Boson_Analysis.ipynb
-```
-
-```bash
-python check_consistency.py
-```
-
-Tested with Python 3.12.5 on macOS.
-
-On my laptop the Z fit with its toys took about a quarter of a minute and the scan with its 500 toys about half a minute. The tests take a few seconds.
+| Command | What it does | Time |
+|---|---|---|
+| `python3 -m venv .venv` | makes the environment | 1.3 s |
+| `pip install -r requirements.txt` | installs the pinned packages | 22 s |
+| `pytest` | runs the 28 tests | 2.3 s |
+| `python download_data.py` | optional, nothing to do while the file is there; not run | not run |
+| `python run_z_fit.py` | the Z fit, variants, toys and J/psi check | 8.6 s |
+| `python run_scan.py` | the bump scan with its 500 toys (1 s if the saved toys are reused) | 19 s |
+| `python run_lineshape.py` | the line-shape study (added after the first version) | 2.4 s |
+| `jupyter nbconvert --to notebook --execute --inplace 1_Z_Boson_Analysis.ipynb` | re-executes the analysis notebook | 5.1 s |
+| `python check_consistency.py` | checks the numbers in this README | 0.2 s |
 
 ## References
 

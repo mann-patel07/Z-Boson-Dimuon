@@ -142,6 +142,44 @@ check("n test masses", "is moved over", ss["n_test_masses"], 0)
 check("pull mean", "(mean", ts["pull_mean"], 3)
 check("pull std", "standard deviation", ts["pull_std"], 3)
 
+# line-shape study (added after the first version)
+ls = pd.read_csv(RES / "lineshape_study.csv").set_index("id")
+lsj = json.loads((RES / "lineshape_study.json").read_text())
+LS_NAMES = {"nominal_voigt": "Voigt (nominal)", "bw_cb_n3": "Breit-Wigner x Crystal Ball, n = 3",
+            "bw_cb_n1p5": "Breit-Wigner x Crystal Ball, n = 1.5", "bw_cb_n10": "Breit-Wigner x Crystal Ball, n = 10",
+            "voigt_scaled": "Voigt, masses scaled by k",
+            "bw_cb_n3_scaled": "Breit-Wigner x Crystal Ball, n = 3, masses scaled by k"}
+for fit_id, r in ls.iterrows():
+    row = (f"| {LS_NAMES[fit_id]} | {r.mass:.4f} | {r.stat_error:.4f} | {r.diff_from_pdg:.4f} | "
+           f"{r.chi2:.1f} / {int(r.ndof)} | {r.gof_p:.4f} |")
+    checked += 1
+    if row not in README:
+        failures.append(f"line-shape table row differs: {row}")
+ns, n3, no, vs = ls.loc["bw_cb_n3_scaled"], ls.loc["bw_cb_n3"], ls.loc["nominal_voigt"], ls.loc["voigt_scaled"]
+for label, text in {
+    "k": f"k = {lsj['k']:.6f}",
+    "headline sentence": f"gives {ns.mass:.4f} GeV, which is {ns.diff_from_pdg:.4f} GeV from the PDG value",
+    "tail mass shift": f"moves the mass from {no.mass:.4f} to {n3.mass:.4f} GeV, so the difference from PDG goes from {no.diff_from_pdg:.4f} to {n3.diff_from_pdg:.4f} GeV, and the p-value goes from {no.gof_p:.4f} to {n3.gof_p:.4f}",
+    "error growth": f"grows from {no.stat_error:.4f} to {n3.stat_error:.4f} GeV",
+    "n dependence": f"it is {ls.loc['bw_cb_n1p5'].diff_from_pdg:.4f} GeV for n = 1.5 and {ls.loc['bw_cb_n10'].diff_from_pdg:.4f} GeV for n = 10",
+    "scale alone": f"to a difference of {vs.diff_from_pdg:.4f} GeV and lowers its p-value to {vs.gof_p:.4f}",
+    "both changes": f"the difference is {ns.diff_from_pdg:.4f} GeV, which is {abs(ns.diff_in_stat_errors):.2f} statistical errors",
+}.items():
+    checked += 1
+    if text not in README:
+        failures.append(f"line-shape sentence differs ({label}): {text}")
+checked += 1
+if abs(no.mass - zf["mass"]) > 1e-6:
+    failures.append("nominal_voigt row does not reproduce results/z_fit_nominal.json")
+import subprocess  # noqa: E402
+
+collected = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
+                           capture_output=True, text=True, cwd=ROOT).stdout
+n_tests = len([ln for ln in collected.splitlines() if ln.startswith("tests/")])
+checked += 1
+if f"There are {n_tests} tests in all." not in README or f"runs the {n_tests} tests" not in README:
+    failures.append(f"README test count differs from {n_tests}")
+
 # paths named in the README
 paths = set(re.findall(r"`([\w./-]+\.(?:py|md|csv|json|png|ipynb|txt))`", README))
 paths |= set(re.findall(r"\]\(([\w./-]+\.(?:png|md|csv|json))\)", README))

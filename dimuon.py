@@ -6,7 +6,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 from iminuit import Minuit
-from scipy import stats
+from scipy import signal, stats
 from scipy.special import erf, voigt_profile
 
 import config
@@ -128,6 +128,23 @@ def crystalball_pdf(m, mean: float, sigma: float, beta: float, a: float, b: floa
     return d.pdf(np.asarray(m, dtype=float)) / (d.cdf(b) - d.cdf(a))
 
 
+def bw_cb_pdf(m, mass: float, sigma: float, beta: float, n: float, gamma: float,
+              a: float, b: float, step: float = 0.01, pad: float = 15.0) -> np.ndarray:
+    """Breit-Wigner (half width gamma) convolved with a Crystal Ball (mean 0, width sigma,
+    tail beta, power n, tail on the low side), normalized on [a, b).
+    Added after the first version (see UPGRADE_PLAN.md)."""
+    grid = np.arange(a - pad, b + pad + step / 2, step)
+    k = int(round(pad / step))
+    u = step * np.arange(-k, k + 1)
+    bw = stats.cauchy.pdf(grid, loc=mass, scale=gamma)
+    ker = stats.crystalball.pdf(u, beta, n, loc=0.0, scale=sigma)
+    f = signal.fftconvolve(bw, ker, mode="same") * step
+    # the half-step margin keeps the end points a and b inside despite floating point rounding of the grid
+    inside = (grid >= a - step / 2) & (grid <= b + step / 2)
+    norm = np.trapezoid(f[inside], grid[inside])
+    return np.interp(np.asarray(m, dtype=float), grid, f) / norm
+
+
 def gaussian_pdf(m, mean: float, sigma: float, a: float, b: float) -> np.ndarray:
     """Gaussian density normalized on [a, b)."""
     d = stats.norm(loc=mean, scale=sigma)
@@ -139,7 +156,7 @@ def gaussian_pdf(m, mean: float, sigma: float, a: float, b: float) -> np.ndarray
 # ----------------------------------------------------------------------------
 
 
-def build_model(kind: str, a: float, b: float, n: int, bkg: str = "exp") -> Dict:
+def build_model(kind: str, a: float, b: float, n: int, bkg: str = "exp", cb_n: float = config.CB_N) -> Dict:
     """Describe a signal plus background model: parameter names, starts, limits, densities.
 
     kind: 'z_fixed_width', 'z_free_width', 'jpsi_cb', 'jpsi_gauss'.
@@ -162,6 +179,16 @@ def build_model(kind: str, a: float, b: float, n: int, bkg: str = "exp") -> Dict
         def pdf_s(m, p):
             width = p["width"] if "width" in p else config.PDG_GAMMA_Z
             return voigt_pdf(m, p["mass"], p["sigma"], 0.5 * width, a, b)
+        ns_frac, nb_frac = config.Z_SIG_FRAC_START, config.Z_BKG_FRAC_START
+    elif kind == "z_bw_cb":
+        # added after the first version (see UPGRADE_PLAN.md): Breit-Wigner convolved with a Crystal Ball
+        mass_name = "mass"
+        names += ["mass", "sigma", "beta"]
+        start.update({"mass": config.Z_MASS_START, "sigma": config.Z_SIGMA_START, "beta": 1.5})
+        limits.update({"mass": config.Z_MASS_LIMITS, "sigma": config.Z_SIGMA_LIMITS, "beta": (0.3, 5.0)})
+
+        def pdf_s(m, p):
+            return bw_cb_pdf(m, p["mass"], p["sigma"], p["beta"], cb_n, 0.5 * config.PDG_GAMMA_Z, a, b)
         ns_frac, nb_frac = config.Z_SIG_FRAC_START, config.Z_BKG_FRAC_START
     elif kind in ("jpsi_cb", "jpsi_gauss"):
         mass_name = "mean"
