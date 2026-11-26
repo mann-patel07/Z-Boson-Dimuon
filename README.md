@@ -34,6 +34,8 @@ Each variant changes one thing from the nominal fit. The group value is the larg
 | 5 likelihood type | binned Poisson likelihood | 5064 | 90.7900 | -0.0005 |
 | 6 detector region (not in total) | both muons \|eta\| < 1.2 | 2162 | 90.7920 | +0.0015 |
 
+The second-order background row is shown but not counted in group 1, because its background shape goes below zero (explained below the group table).
+
 | Group | Largest shift (GeV) |
 |---|---|
 | 1 background shape | 0.0112 |
