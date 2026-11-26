@@ -9,7 +9,7 @@ I fit the Z boson mass in 5064 selected dimuon events from public CMS data with 
 - Difference (fit minus reference): -0.3974 GeV, which is -9.98 statistical standard errors and -5.86 total standard errors.
 - Goodness of fit of the nominal fit: chi-square 102.05 for 72 degrees of freedom, p-value 0.0114.
 
-The fitted mass is lower than the reference value by more than my total uncertainty, so the two do not agree within my uncertainties. Likely reasons are the missing final-state radiation in the model and an uncalibrated muon momentum scale. These are likely reasons, not proven ones.
+The fitted mass is lower than the reference value by more than my total uncertainty, so the two do not agree within my uncertainties. Likely reasons are the missing final-state radiation in the model and an uncalibrated muon momentum scale. The J/psi check below puts the scale about 0.11 percent low. If the scale were off by the same fraction at the Z, it would explain only about a quarter of the 0.44 percent gap, so final-state radiation, which pulls the measured mass down, is the more likely main cause. These are likely reasons, not proven ones.
 
 The nominal fit fixes the Z width at 2.4955 GeV, so it measures the mass and not the width. The J/psi control fit gives 3.09346 GeV against 3.09690 GeV (-0.111 percent), with a fit p-value of 0.0002, so it is a rough check.
 
@@ -132,7 +132,7 @@ Data: CERN Open Data record 5201, "Events with two muons from 2011 (Primary data
 - `data/metadata.json`: download time, URL, size, SHA-256, rows, columns.
 - `results/cutflow.csv`: events after every cut.
 - `results/z_fit_nominal.json`: nominal fit, goodness of fit, uncertainties.
-- `results/z_systematics.csv`: one row per variant.
+- `results/z_systematics.csv`: one row per variant. The column `at_limit` is Minuit's own flag. The column `at_limit_params` lists parameters within 3 percent of a fit limit, so the two can differ (the pt > 30 GeV row is an example).
 - `results/z_width_free.json`: width, resolution and correlation from the free-width fit.
 - `results/z_toys.csv` and `results/z_toys_summary.json`: toy fits and the pull summary.
 - `results/jpsi_fit.json` and `results/scale_check.csv`: J/psi fits and the two-mass scale check.
